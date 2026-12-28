@@ -25,3 +25,13 @@
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
+
+## 同步更新到 GitHub
+
+仓库地址：<https://github.com/yexueshenghan/UsbGuard>
+
+每次修改代码后，可直接运行一键构建并同步脚本：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\sync-github.ps1 -Message "你的更新说明"
+```
