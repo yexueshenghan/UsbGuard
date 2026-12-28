@@ -1,6 +1,10 @@
 # USBGuard — U盘 / 移动硬盘占用检测与安全弹出工具
 
-一款轻量级 Windows 原生桌面工具（C# / WPF，单文件可执行程序，无需额外安装运行库），用于解决“无法安全移除硬件 / 设备正在使用中”的问题。
+一款轻量级 Windows 原生桌面工具（C# / WPF，单文件可执行程序，无需安装运行库），用于解决“无法安全移除硬件 / 设备正在使用中”的问题。
+
+## 直接下载使用
+
+👉 前往 **[Releases 最新版本](https://github.com/yexueshenghan/UsbGuard/releases/latest)** 直接下载 **`UsbGuard.exe`**，双击即可运行（支持 Windows 10 / 11 64位，免安装）。
 
 ## 核心功能
 
@@ -17,10 +21,11 @@
   - 自动关闭相关资源管理器窗口、终结已勾选的占用进程、刷新缓存并调用 Windows 原生即插即用安全移除接口（`CM_Request_Device_EjectW`）安全弹出设备。
 - **USB 热插拔实时监听 & 管理员一键提权**：插拔设备自动刷新，点击右上角状态栏可一键以管理员身份重启以检测高权限/系统服务占用。
 
-## 使用方法
+## 从源码编译
 
-- 直接双击运行 `bin\UsbGuard.exe` 即可。
-- 如需重新编译，在项目目录下执行：
+仓库地址：<https://github.com/yexueshenghan/UsbGuard>
+
+无需安装 Visual Studio，在 Windows 上直接运行项目内置脚本即可使用系统自带的 MSBuild 编译生成 `bin\UsbGuard.exe`：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
@@ -28,9 +33,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 ## 同步更新到 GitHub
 
-仓库地址：<https://github.com/yexueshenghan/UsbGuard>
-
-每次修改代码后，可直接运行一键构建并同步脚本：
+每次修改代码后，可运行一键构建并同步脚本：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\sync-github.ps1 -Message "你的更新说明"
