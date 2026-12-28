@@ -1,0 +1,446 @@
+<Window x:Class="UsbGuard.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="USBGuard — U盘与移动硬盘占用检测及安全弹出"
+        Width="1080" Height="700"
+        MinWidth="860" MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Background="#F4F6FA">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="60" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="34" />
+        </Grid.RowDefinitions>
+
+        <!-- ==================== TOP HEADER BAR ==================== -->
+        <Border Grid.Row="0" Background="White" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" Padding="20,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Brand -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="36" Height="36" CornerRadius="10" Background="#2563EB" Margin="0,0,12,0">
+                        <Path Data="M15,7V11H16V13H13V5H15L12,1L9,5H11V13H8V10.93C8.7,10.56 9.2,9.85 9.2,9C9.2,7.79 8.21,6.8 7,6.8C5.79,6.8 4.8,7.79 4.8,9C4.8,9.85 5.3,10.56 6,10.93V13A2,2 0 0,0 8,15H11V18.05C10.29,18.41 9.8,19.15 9.8,20C9.8,21.21 10.79,22.2 12,22.2C13.21,22.2 14.2,21.21 14.2,20C14.2,19.15 13.71,18.41 13,18.05V15H16A2,2 0 0,0 18,13V11H19V7H15Z"
+                              Fill="White" Stretch="Uniform" Width="20" Height="20"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="USBGuard" FontSize="17" FontWeight="Bold" Foreground="#0F172A" />
+                            <Border Background="#EFF6FF" CornerRadius="4" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="安全弹出助手" FontSize="11" FontWeight="SemiBold" Foreground="#2563EB" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="实时检测 U盘 / 移动硬盘进程占用，支持单独结束或一键清理并弹出"
+                                   FontSize="11.5" Foreground="#64748B" Margin="0,1,0,0" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Privilege Badge & Quick Refresh -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnElevate" Click="BtnElevate_Click" Cursor="Hand" BorderThickness="0" Background="Transparent" Padding="0">
+                        <Border x:Name="BadgePrivilege" CornerRadius="14" Padding="12,5" BorderThickness="1">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse x:Name="DotPrivilege" Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                <TextBlock x:Name="TxtPrivilege" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ==================== MAIN CONTENT ==================== -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="296" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT SIDEBAR: CONNECTED DRIVES -->
+            <Border Grid.Column="0" Background="White" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Sidebar Header -->
+                    <DockPanel Grid.Row="0" Margin="16,14,12,10">
+                        <Button x:Name="BtnRefreshDrives" DockPanel.Dock="Right" Style="{StaticResource GhostButton}"
+                                Click="BtnRefreshDrives_Click" ToolTip="刷新已连接设备">
+                            <TextBlock Text="刷新设备" FontSize="12" FontWeight="Medium" />
+                        </Button>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="已连接设备" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" />
+                            <Border Background="#F1F5F9" CornerRadius="10" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtDriveCount" Text="0" FontSize="11.5" FontWeight="SemiBold" Foreground="#475569" />
+                            </Border>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Drives List -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="12,0,12,12">
+                        <Grid>
+                            <ListBox x:Name="ListDrives"
+                                     BorderThickness="0"
+                                     Background="Transparent"
+                                     HorizontalContentAlignment="Stretch"
+                                     SelectionChanged="ListDrives_SelectionChanged"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Padding" Value="0" />
+                                        <Setter Property="Margin" Value="0,0,0,8" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="Cursor" Value="Hand" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="CardBorder"
+                                                            Background="White"
+                                                            BorderBrush="#E2E8F0"
+                                                            BorderThickness="1.2"
+                                                            CornerRadius="10"
+                                                            Padding="12,11">
+                                                        <ContentPresenter />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="CardBorder" Property="Background" Value="#F8FAFC" />
+                                                            <Setter TargetName="CardBorder" Property="BorderBrush" Value="#CBD5E1" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="CardBorder" Property="Background" Value="#EFF6FF" />
+                                                            <Setter TargetName="CardBorder" Property="BorderBrush" Value="#3B82F6" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <Border Width="34" Height="34" CornerRadius="8" Background="#DBEAFE" Margin="0,0,10,0" VerticalAlignment="Top">
+                                                    <Path Data="M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M6,4V20H18V4H6M8,6H16V8H8V6M8,16H11V18H8V16M13,16H16V18H13V16Z"
+                                                          Fill="#2563EB" Stretch="Uniform" Width="17" Height="17"
+                                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{Binding FriendlyName}"
+                                                               FontSize="13" FontWeight="SemiBold" Foreground="#0F172A"
+                                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding FriendlyName}" />
+                                                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                                        <Border Background="#E0E7FF" CornerRadius="4" Padding="5,1" Margin="0,0,6,0">
+                                                            <TextBlock Text="{Binding DeviceCategoryTag}" FontSize="10.5" FontWeight="SemiBold" Foreground="#3730A3" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <!-- Partitions -->
+                                            <TextBlock Text="{Binding DriveLettersText}"
+                                                       FontSize="12" FontWeight="Medium" Foreground="#1E40AF"
+                                                       Margin="0,8,0,5" TextTrimming="CharacterEllipsis" />
+
+                                            <!-- Capacity Bar -->
+                                            <ProgressBar Style="{StaticResource CapacityProgressBar}"
+                                                         Value="{Binding UsedPercent, Mode=OneWay}" Maximum="100" Height="5"
+                                                         BorderThickness="0" Background="#E2E8F0" Foreground="#3B82F6" />
+
+                                            <TextBlock Text="{Binding CapacityText}"
+                                                       FontSize="11" Foreground="#64748B" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <!-- Empty Drives Placeholder -->
+                            <StackPanel x:Name="PanelNoDrives" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12,48,12,20">
+                                <Border Width="54" Height="54" CornerRadius="27" Background="#F1F5F9" HorizontalAlignment="Center" Margin="0,0,0,12">
+                                    <Path Data="M15,7V11H16V13H13V5H15L12,1L9,5H11V13H8V10.93C8.7,10.56 9.2,9.85 9.2,9C9.2,7.79 8.21,6.8 7,6.8C5.79,6.8 4.8,7.79 4.8,9C4.8,9.85 5.3,10.56 6,10.93V13A2,2 0 0,0 8,15H11V18.05C10.29,18.41 9.8,19.15 9.8,20C9.8,21.21 10.79,22.2 12,22.2C13.21,22.2 14.2,21.21 14.2,20C14.2,19.15 13.71,18.41 13,18.05V15H16A2,2 0 0,0 18,13V11H19V7H15Z"
+                                          Fill="#94A3B8" Stretch="Uniform" Width="26" Height="26"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="未检测到 U盘 / 移动硬盘" FontSize="13.5" FontWeight="SemiBold" Foreground="#334155" HorizontalAlignment="Center" />
+                                <TextBlock Text="插入可移动存储设备后将自动识别显示" FontSize="11.5" Foreground="#64748B"
+                                           TextWrapping="Wrap" TextAlignment="Center" Margin="0,5,0,0" />
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+
+                    <!-- Sidebar Footer Options -->
+                    <Border Grid.Row="2" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Padding="14,10" Background="#FAFBFD">
+                        <CheckBox x:Name="ChkShowFixedDrives"
+                                  Content="同时显示本地固定磁盘（只读检测）"
+                                  FontSize="12" Foreground="#475569"
+                                  Checked="ChkShowFixedDrives_Changed"
+                                  Unchecked="ChkShowFixedDrives_Changed" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- RIGHT WORKSPACE -->
+            <Grid Grid.Column="1" Margin="20,16,20,14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- 1. Selected Device Summary & Primary Action Bar -->
+                <Border Grid.Row="0" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="12" Padding="18,15">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtSelectedDriveName" Text="请在左侧选择 USB 设备" FontSize="17" FontWeight="Bold" Foreground="#0F172A" />
+                                <Border x:Name="BadgeSelectedBus" Visibility="Collapsed" Background="#EFF6FF" CornerRadius="5" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtSelectedBus" FontSize="11" FontWeight="SemiBold" Foreground="#2563EB" />
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="检测范围：" FontSize="12" Foreground="#64748B" VerticalAlignment="Center" />
+                                <ComboBox x:Name="CmbPartitionScope" Width="210" FontSize="12" Padding="7,3"
+                                          VerticalAlignment="Center" SelectionChanged="CmbPartitionScope_SelectionChanged" />
+                                <TextBlock x:Name="TxtSelectedCapacity" FontSize="12" Foreground="#64748B" Margin="12,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="BtnRescan" Style="{StaticResource SecondaryButton}"
+                                    Content="重新扫描" Click="BtnRescan_Click" Margin="0,0,8,0" />
+                            <Button x:Name="BtnSafeEject" Style="{StaticResource PrimaryBlueButton}"
+                                    Content="安全弹出" Click="BtnSafeEject_Click" Margin="0,0,8,0" />
+                            <Button x:Name="BtnOneClickKillEject" Style="{StaticResource DangerPrimaryButton}"
+                                    Content="一键终结并弹出" Click="BtnOneClickKillEject_Click" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- 2. Inline Feedback / Progress Banner -->
+                <Border x:Name="BannerFeedback" Grid.Row="1" Visibility="Collapsed"
+                        CornerRadius="10" BorderThickness="1" Padding="14,10" Margin="0,12,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock x:Name="TxtBannerTitle" FontSize="13" FontWeight="SemiBold" />
+                            <TextBlock x:Name="TxtBannerDetail" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="✕" Style="{StaticResource GhostButton}"
+                                VerticalAlignment="Top" Click="BtnCloseBanner_Click" />
+                    </Grid>
+                </Border>
+
+                <!-- 3. Process List Toolbar -->
+                <Grid Grid.Row="2" Margin="2,14,2,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <CheckBox x:Name="ChkSelectAll" Content="全选" FontSize="12.5" FontWeight="Medium" Foreground="#334155"
+                                  VerticalAlignment="Center" Margin="0,0,12,0" Click="ChkSelectAll_Click" />
+                        <TextBlock x:Name="TxtProcessSummary" Text="等待扫描..." FontSize="13" FontWeight="SemiBold" Foreground="#0F172A" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="7" Padding="8,4" Margin="0,0,8,0">
+                            <Grid Width="195">
+                                <TextBox x:Name="TxtFilter" BorderThickness="0" Background="Transparent" FontSize="12"
+                                         VerticalAlignment="Center" TextChanged="TxtFilter_TextChanged" />
+                                <TextBlock x:Name="TxtFilterPlaceholder" Text="按进程名或文件路径筛选..."
+                                           FontSize="12" Foreground="#94A3B8" IsHitTestVisible="False" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <Button x:Name="BtnToggleExpandAll" Style="{StaticResource GhostButton}"
+                                Content="展开全部详情" Click="BtnToggleExpandAll_Click" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- 4. Occupying Processes Content Area -->
+                <Grid Grid.Row="3">
+                    <!-- Scanning Overlay -->
+                    <Border x:Name="PanelScanning" Visibility="Collapsed" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="12">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <ProgressBar IsIndeterminate="True" Width="220" Height="6" Foreground="#2563EB" Background="#E2E8F0" BorderThickness="0" />
+                            <TextBlock x:Name="TxtScanningStatus" Text="正在扫描系统内核句柄与加载模块..." FontSize="13.5" FontWeight="Medium" Foreground="#334155" HorizontalAlignment="Center" Margin="0,14,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Clean / Zero Locks State -->
+                    <Border x:Name="PanelNoLocks" Visibility="Collapsed" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="12" Padding="24">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <Border Width="62" Height="62" CornerRadius="31" Background="#ECFDF5" HorizontalAlignment="Center" Margin="0,0,0,14">
+                                <Path Data="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z"
+                                      Fill="#059669" Stretch="Uniform" Width="30" Height="30"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock x:Name="TxtNoLocksTitle" Text="当前没有任何程序占用该设备" FontSize="16" FontWeight="Bold" Foreground="#065F46" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="TxtNoLocksSub" Text="未检测到打开的文件句柄、目录占用、资源管理器窗口或运行中的程序，可以直接安全弹出。"
+                                       FontSize="12.5" Foreground="#64748B" TextAlignment="Center" Margin="0,6,0,18" MaxWidth="440" TextWrapping="Wrap" />
+                            <Button x:Name="BtnEmptyQuickEject" Style="{StaticResource PrimaryBlueButton}"
+                                    Content="立即安全弹出设备" Click="BtnSafeEject_Click" HorizontalAlignment="Center" Padding="20,10" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Process Cards Scroll List -->
+                    <ScrollViewer x:Name="ScrollProcesses" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="ItemsProcesses">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Margin="0,0,0,10" Padding="14,12">
+                                        <StackPanel>
+                                            <!-- Main Row -->
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- Checkbox -->
+                                                <CheckBox Grid.Column="0"
+                                                          IsChecked="{Binding IsSelectedForKill, Mode=TwoWay}"
+                                                          VerticalAlignment="Center" Margin="0,0,12,0"
+                                                          Click="ProcessCheckBox_Click" />
+
+                                                <!-- Process Icon -->
+                                                <Border Grid.Column="1" Width="36" Height="36" CornerRadius="8" Background="#F1F5F9" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                    <Grid>
+                                                        <Path Data="M4,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M4,8V18H20V8H4Z"
+                                                              Fill="#64748B" Stretch="Uniform" Width="18" Height="18"
+                                                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        <Image Source="{Binding Icon}" Width="24" Height="24"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                               RenderOptions.BitmapScalingMode="HighQuality" />
+                                                    </Grid>
+                                                </Border>
+
+                                                <!-- Process Info -->
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="13.5" FontWeight="SemiBold" Foreground="#0F172A" VerticalAlignment="Center" />
+                                                        <Border Background="#F1F5F9" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding PidText}" FontFamily="Consolas" FontSize="11" Foreground="#475569" />
+                                                        </Border>
+                                                        <Border Visibility="{Binding ShowRiskBadge, Converter={StaticResource BoolToVis}}"
+                                                                Background="{Binding RiskBadgeBackground}"
+                                                                CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding RiskBadgeText}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding RiskBadgeForeground}" />
+                                                        </Border>
+                                                    </StackPanel>
+
+                                                    <TextBlock Text="{Binding SubtitleText}" FontSize="11.5" Foreground="#64748B"
+                                                               TextTrimming="CharacterEllipsis" Margin="0,2,0,0" ToolTip="{Binding ExecutablePath}" />
+
+                                                    <!-- Preview + Expand Toggle -->
+                                                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0" VerticalAlignment="Center">
+                                                        <Button Style="{StaticResource GhostButton}" Padding="5,2" Margin="-5,0,6,0"
+                                                                Click="BtnToggleExpandProcess_Click" Tag="{Binding}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding LockCountText}" FontSize="11.5" FontWeight="SemiBold" Foreground="#2563EB" />
+                                                                <TextBlock Text=" ▾" FontSize="11" Foreground="#2563EB" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                        <TextBlock Text="{Binding PrimaryLockPreview}"
+                                                                   FontFamily="Consolas" FontSize="11.5" Foreground="#475569"
+                                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                                                   MaxWidth="360" ToolTip="{Binding PrimaryLockPreview}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+
+                                                <!-- Per-Process Actions -->
+                                                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Style="{StaticResource SoftAmberButton}"
+                                                            Content="关闭占用窗口"
+                                                            ToolTip="仅关闭浏览此 U盘/移动硬盘 的文件夹窗口，不中断桌面"
+                                                            Visibility="{Binding IsExplorer, Converter={StaticResource BoolToVis}}"
+                                                            Click="BtnCloseExplorerWindows_Click"
+                                                            Tag="{Binding}"
+                                                            Margin="0,0,6,0" />
+                                                    <Button Style="{StaticResource KillProcessButton}"
+                                                            Content="结束进程"
+                                                            Click="BtnKillSingleProcess_Click"
+                                                            Tag="{Binding}" />
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <!-- Expanded Lock Details -->
+                                            <Border Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}"
+                                                    Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1"
+                                                    CornerRadius="8" Margin="48,10,0,0" Padding="10,8">
+                                                <ItemsControl ItemsSource="{Binding Locks}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Grid Margin="0,3">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+
+                                                                <Border Grid.Column="0" Background="{Binding CategoryBadgeColor}"
+                                                                        CornerRadius="4" Padding="6,2" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding CategoryLabel}" FontSize="10.5" FontWeight="SemiBold" Foreground="White" />
+                                                                </Border>
+
+                                                                <TextBlock Grid.Column="1" Text="{Binding Path}"
+                                                                           FontFamily="Consolas" FontSize="11.5" Foreground="#1E293B"
+                                                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                                                           ToolTip="{Binding Path}" />
+
+                                                                <Button Grid.Column="2" Content="复制" Style="{StaticResource GhostButton}"
+                                                                        FontSize="11" Padding="6,2" Margin="6,0,0,0"
+                                                                        Click="BtnCopyPath_Click" Tag="{Binding Path}" />
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Border>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!-- ==================== BOTTOM STATUS BAR ==================== -->
+        <Border Grid.Row="2" Background="White" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Padding="16,0">
+            <DockPanel VerticalAlignment="Center">
+                <TextBlock x:Name="TxtStatusRight" DockPanel.Dock="Right" FontSize="11.5" Foreground="#64748B" VerticalAlignment="Center" />
+                <TextBlock x:Name="TxtStatusLeft" Text="就绪" FontSize="11.5" Foreground="#475569" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
